@@ -4,7 +4,7 @@
 
 一只会跟着系统声音伸缩的桌宠。鼓点落下时拉高变细，回弹时压低变宽。换一张透明 PNG，也能让自己的角色跟着音乐动起来。
 
-**Linux · Windows x64 · Android**
+**Windows x64 · Android**
 
 - 14 个羊系角色，各有一套配色。支持本地图片和「Luma」「Echo」两种界面主题。
 - 自由组合正在播放、频谱、波形、音量和主频音名五个透明组件。可更改排列、左右位置和颜色。
@@ -14,7 +14,6 @@
 
 | 平台 | 构建或运行 | 设置入口 |
 | --- | --- | --- |
-| [Linux](#linux) | 安装依赖后执行 `./run.sh` | 右键桌宠 |
 | [Windows](#windows) | 解压构建产物，双击 `BeatMochi.exe` | 右键桌宠或托盘图标 |
 | [Android](#android) | 安装签名后的 `BeatMochi.apk`，授权悬浮窗 | 打开应用 |
 
@@ -24,44 +23,9 @@
 
 ![音乐律动演示](docs/demo.gif)
 
-| Luma | Echo | 角色配色 |
-|:---:|:---:|:---:|
-| ![Luma 菜单](docs/meadow.png) | ![Echo 菜单](docs/frost.png) | ![角色菜单](docs/gallery.png) |
-
 桌面端右键打开「界面主题」，手机端使用设置页顶部的主题按钮，可切换「Luma」和「Echo」。主题会自动保存。选择预设时会同时应用该角色的音乐组件色和 Luma 主题色。之后可手动修改组件配色，重新选择该角色即可恢复推荐色。切换主题不会改动组件色。
 
 presets.txt 每行按空格分隔，依次为图片标识、显示名、组件颜色、Luma 主题深色，两种颜色均为 #RRGGBB。
-
-## Linux
-
-在项目目录运行 `./run.sh` 编译并启动。编译后也可以直接运行 `./build/beatmochi`。
-
-Ubuntu / Debian 依赖
-
-```sh
-sudo apt install build-essential cmake qt6-base-dev qt6-image-formats-plugins qt6-svg-dev pulseaudio-utils playerctl
-```
-
-需要 PulseAudio 或 PipeWire 的 PulseAudio 兼容服务。有 DISPLAY 时默认使用 X11 / XWayland，适合 Hyprland 浮窗。纯 Wayland 可尝试 `QT_QPA_PLATFORM=wayland ./run.sh`，需安装 qt6-wayland，浮动、位置和置顶由合成器决定。
-
-### 操作
-
-- 右键打开设置。在“桌宠大小”里选择预设或自定义 80–500 像素。默认允许左键拖动，取消勾选“允许左键拖动”即可锁定位置，右键仍可解锁。
-- 拖入本地图片或选择文件更换外观。支持 Qt 可读取的格式，推荐透明 PNG。动图只显示首帧。程序记住原图路径，请保留原文件。
-- 右键分别勾选五个组件，可全部隐藏。用“将组件移到顶部”调整顺序，也可以切换左右、修改颜色、大小、伸缩幅度。
-- 设置保存在 ~/.config/BeatPet/BeatPet.conf（遵循 XDG_CONFIG_HOME）。关闭程序后删除该文件可重置。
-
-### 音频原理
-
-parec 监听默认输出的 monitor，包含通知、网页和其他应用的混合声音。样本在内存中分析，不保存录音。切换耳机或扬声器后可右键重新连接默认音频输出。用 pactl get-default-sink 检查服务。
-
-playerctl 每 1.5 秒查询 MPRIS 元数据，优先显示正在播放的播放器。可用 playerctl -l 查看播放器是否公开接口。未提供元数据时仍可随系统声音伸缩。
-
-音量为 RMS 分贝值，频谱采用 2048 点加窗 FFT。主频音名按约 47 至 4200 Hz 内最强谱峰估算，和弦、谐波、鼓声均可能影响结果。
-
-### 测试
-
-编译后运行 `ctest --test-dir build --output-on-failure`，检查静音和 440 Hz 信号，并在 build/preview.png 生成全组件预览。
 
 ## Android
 
@@ -73,15 +37,30 @@ playerctl 每 1.5 秒查询 MPRIS 元数据，优先显示正在播放的播放�
 - 允许拖动时，悬浮区域会接收触摸。在应用内关闭拖动可锁定位置并让触摸穿透，Android 12 以上采用较低不透明度。系统可在敏感界面隐藏悬浮窗。
 - 手机端的图片导入会在应用私有目录保存一份缩放副本。仅显示静态图片。支持角色推荐配色与手动选色。
 
-### 在 Linux 重新打包
+### 构建 APK
 
-需要 Java 21、keytool、curl、zip、unzip 和 openssl。首次执行 ./android/setup.sh 获取 Android 35 平台、构建工具和 ECJ。之后执行 ./android/build.sh 生成并验证 BeatMochi.apk。签名文件和密码保存在 `$XDG_DATA_HOME/beatpet/signing`（默认 ~/.local/share/beatpet/signing），请私下备份，后续覆盖安装需要同一密钥。不要分发签名文件。
+准备 JDK 21、Bash、curl、sha256sum、zip 和 OpenSSL。在 Android SDK Manager 中安装 Android SDK Platform 35 和 Build-Tools 35.0.0，将 `ANDROID_HOME` 指向 SDK 根目录。也可以将 `sdkmanager` 加入 PATH，让准备脚本安装缺少的组件。
+
+```sh
+./android/setup.sh
+./android/build.sh
+```
+
+脚本在项目根目录生成并验证 `BeatMochi.apk`。首次构建时生成签名密钥，默认保存在 `~/.local/share/beatpet/signing`。请单独备份密钥和密码，后续覆盖安装需要使用同一密钥。不要把签名文件提交到仓库。
 
 ## Windows
 
 完整解压 BeatMochi-Windows-x64.zip，双击 BeatMochi.exe。适用于 Windows 10 2004（19041）及以上的 x64 系统和 Windows 11 x64。无需单独安装运行时。右键桌宠或系统托盘图标打开菜单。双击托盘图标恢复位置。Windows 版用 WASAPI 采集默认播放输出，通过系统媒体会话查询播放信息，具体使用见 windows/使用说明.txt。
 
-在 Linux 上重新打包可使用 .NET 10 SDK、Python 3 和 zip / unzip，执行 ./windows/package.sh。Windows 上也可以直接执行 dotnet publish windows/BeatMochi.csproj -c Release -o build/win。资源直接嵌入 EXE 中。运行 BeatMochi.exe --test 可在当前可写目录生成 check.txt、角色与菜单预览，验证图片和测试信号。
+### 构建 Windows 应用
+
+安装 .NET 10 SDK，在仓库根目录执行以下命令。
+
+```powershell
+dotnet publish windows/BeatMochi.csproj -c Release -o build/win
+```
+
+运行 `build/win/BeatMochi.exe` 即可启动。运行 `BeatMochi.exe --test` 可以在当前可写目录生成测试结果和菜单预览。需要制作便携版压缩包时，可在装有 Bash、Python 3、zip 和 unzip 的环境中运行 `./windows/package.sh`。
 
 ## 兼容性
 

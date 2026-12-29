@@ -3,8 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
 SDK="$ROOT/build/sdk"
-T="${TOOLS:-$SDK/android-15}"
-JAR="${ANDROID_JAR:-$SDK/android-35/android.jar}"
+HOME_SDK="${ANDROID_HOME:-$SDK}"
+T="${TOOLS:-$HOME_SDK/build-tools/35.0.0}"
+JAR="${ANDROID_JAR:-$HOME_SDK/platforms/android-35/android.jar}"
 OUT="$ROOT/build/mobile"
 for dir in classes dex assets; do if [[ -d "$OUT/$dir" ]]; then rm -r "$OUT/$dir"; fi; done
 mkdir -p "$OUT"/{assets/imgg,classes,dex}
