@@ -61,7 +61,7 @@ sealed class Frost : ToolStripProfessionalRenderer {
                 g.FillEllipse(hill,-20,height-14,width,44);
                 g.DrawImage(portrait!,new Rectangle(0,0,58,58));
                 TextRenderer.DrawText(g,"BeatMochi",e.TextFont,new Point(59,12),tone);
-                TextRenderer.DrawText(g,"晴野牧场",e.TextFont,new Point(59,29),Color.FromArgb(61,72,46));
+                TextRenderer.DrawText(g,"Luma",e.TextFont,new Point(59,29),Color.FromArgb(61,72,46));
                 return;
             }
             using var bg=new LinearGradientBrush(e.Item.ContentRectangle,Navy,Color.FromArgb(65,89,144),0f);

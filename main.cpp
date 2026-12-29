@@ -351,7 +351,7 @@ protected:
         }
         auto themes=menu.branch("界面主题","DISPLAY  /  THEME");
         for(bool field:{true,false}){
-            auto action=themes->addAction(field?"晴野牧场":"冰雪蓝",this,[this,field]{
+            auto action=themes->addAction(field?"Luma":"Echo",this,[this,field]{
                 Frost::meadow=field;prefs.setValue("meadow",field);
             });
             action->setCheckable(true);action->setChecked(Frost::meadow==field);

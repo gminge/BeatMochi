@@ -115,7 +115,7 @@ public class Main extends Activity {
             scene.addView(hero,new FrameLayout.LayoutParams(dp(88),dp(88),Gravity.BOTTOM|Gravity.LEFT));
             TextView title=text("BeatMochi",22,INK);title.setTypeface(Typeface.DEFAULT_BOLD);
             title.setPadding(dp(92),dp(10),0,0);scene.addView(title);
-            TextView sub=text("晴野牧场   /   "+(selected.equals("custom")?"自定义":current[1]),12,0xff38543d);
+            TextView sub=text("Luma   /   "+(selected.equals("custom")?"自定义":current[1]),12,0xff38543d);
             sub.setPadding(dp(94),dp(40),0,0);scene.addView(sub);
             page.addView(scene,-1,dp(92));
         }else{
@@ -127,7 +127,7 @@ public class Main extends Activity {
         summary=text("",14,INK);page.addView(summary);
         LinearLayout themes=new LinearLayout(this);page.addView(themes);
         for(boolean field:new boolean[]{true,false}){
-            TextView t=text(field?"晴野牧场":"冰雪蓝",14,field==meadow?Color.WHITE:INK);
+            TextView t=text(field?"Luma":"Echo",14,field==meadow?Color.WHITE:INK);
             t.setBackground(shape(field==meadow?INK:Color.WHITE,14));t.setGravity(Gravity.CENTER);
             t.setOnClickListener(v->{prefs.edit().putBoolean("meadow",field).apply();build();});
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(40),1);

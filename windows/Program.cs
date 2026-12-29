@@ -151,8 +151,8 @@ sealed class Pet : Form {
             if(picker.ShowDialog(this)==DialogResult.OK)SelectPet(picker.FileName);
         });
         var themes=Item("界面主题");
-        Item("晴野牧场",()=>cfg.Meadow=true,cfg.Meadow,themes);
-        Item("冰雪蓝",()=>cfg.Meadow=false,!cfg.Meadow,themes);
+        Item("Luma",()=>cfg.Meadow=true,cfg.Meadow,themes);
+        Item("Echo",()=>cfg.Meadow=false,!cfg.Meadow,themes);
         Sep();
         var sizes=Item($"桌宠大小（{cfg.Size} px）");
         foreach(int px in new[]{80,120,180,240,320,400,500})Item(px+" px",()=>cfg.Size=px,cfg.Size==px,sizes);
