@@ -109,8 +109,8 @@ sealed class Pet : Form {
             initial?Screen.PrimaryScreen!.WorkingArea:Screen.FromControl(this).WorkingArea;
         int oldCenter=Left+(int)centerOffset;
         int oldBottom=Bottom;
-        var w=(int)Math.Ceiling(cfg.Size*Math.Min(1.5,Math.Pow(1-.0038*cfg.Power,-.55)));
-        var h=Math.Max((int)Math.Ceiling(cfg.Size*(1+.01*cfg.Power)),cfg.Visible.Count(x=>x)*65);
+        var w=(int)Math.Ceiling(cfg.Size*Math.Min(2.25,1+.00912*cfg.Power));
+        var h=Math.Max((int)Math.Ceiling(cfg.Size*(1+.0128*cfg.Power)),cfg.Visible.Count(x=>x)*65);
         int cards=cfg.Visible.Any(x=>x)?206:0;
         zoom=Math.Min(1f,Math.Min((float)region.Width/(w+cards+12),(float)region.Height/(h+12)));
         space=w;
@@ -188,7 +188,9 @@ sealed class Pet : Form {
         var g=surface!.G;
         g.ResetTransform();g.Clear(Color.Transparent);g.ScaleTransform(zoom,zoom);
         float bottom=Height/zoom-6;
-        float sy=(float)(1+cfg.Power*.01*sound.Bounce),sx=Math.Min(1.5f,MathF.Pow(sy,-.55f));
+        float t=(float)(cfg.Power*.01*sound.Bounce);
+        float sy=Math.Max(.24f,1+t*(t<0?1.6f:1.28f));
+        float sx=t<0 ? Math.Min(2.25f,1-2.4f*t) : 1/(1+1.15f*t);
         float unit=(float)cfg.Size/Math.Max(picture.Width,picture.Height);
         float w=picture.Width*unit*sx,h=picture.Height*unit*sy;
         int count=cfg.Visible.Count(x=>x);
@@ -242,7 +244,13 @@ sealed class Pet : Form {
         sound.Analyze(data,48000);if(sound.Level!=0)throw new Exception("silence");
         for(int i=0;i<data.Length;i++)data[i]=(float)(.5*Math.Sin(2*Math.PI*440*i/48000));
         sound.Analyze(data,48000);sound.Analyze(data,48000);
-        if(sound.Note!="A4"||Math.Abs(sound.Hz-440)>1||sound.Bounce<.9)throw new Exception("spectrum");
+        if(sound.Note!="A4"||Math.Abs(sound.Hz-440)>1||sound.Bounce!=0)throw new Exception("spectrum");
+        for(int i=0;i<data.Length;i++)data[i]=(float)(.5*Math.Sin(2*Math.PI*80*i/48000));
+        for(int i=0;i<60;i++){
+            sound.Analyze(data,48000);
+            if((i==2 && sound.Bounce>-.17)||(i==6 && sound.Bounce<.5)||(i>13 && sound.Bounce!=0))
+                throw new Exception("rhythm");
+        }
         Draw();surface!.Save("preview.png");
         menu.PerformLayout();using var imgMenu=new Bitmap(menu.Width,menu.Height);
         menu.DrawToBitmap(imgMenu,menu.ClientRectangle);imgMenu.Save("menu.png");

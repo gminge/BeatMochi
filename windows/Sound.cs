@@ -18,7 +18,30 @@ sealed class Sound : IDisposable
     volatile bool failed;
     public bool Online => capture!=null && !failed;
     public double Level,Db=-90,Hz,Bounce;
-    double velocity,average=-55;
+    // Positive spectral flux followed by a fixed squash/stretch envelope.
+    readonly double[] previous=new double[N/2];
+    static readonly double[] Curve={-.28,-.38,-.12,.43,.85,1,.84,.52,.23,.04,-.05,-.025};
+    int age=12;
+    double mean=.12, priorFlux, gain;
+    void Step(double step){
+        double flux=0;
+        for(int k=1;k<previous.Length;k++){
+            double hz=k*step;
+            if(hz<35 || (hz>260 && hz<3000) || hz>=9000)continue;
+            double v=Math.Log(1+100*spectrum[k]);
+            double delta=Math.Max(0,v-previous[k]);
+            previous[k]=v;
+            flux+=delta*(hz<145?.09:hz<300?.035:.0016)*step/11.71875;
+        }
+        double limit=Math.Max(.085,mean*1.85);
+        if(age>=10 && priorFlux>limit && flux<=priorFlux){
+            age=0;
+            gain=Math.Min(1,.78+.18*(priorFlux/limit-1));
+        }
+        mean+=.065*(Math.Min(1,flux)-mean);
+        priorFlux=flux;
+        Bounce=age<12 ? gain*Curve[age++] : 0;
+    }
     public string Note {
         get {
             if(Hz<20)return "—";
@@ -95,15 +118,9 @@ sealed class Sound : IDisposable
         }
         Db=10*Math.Log10(sum/count+1e-9);
         Level=Math.Clamp((Db+58)/54,0,1);
-        double change=Math.Tanh((Db-average)/4.5);
-        average+=.075*(Math.Max(-55,Db)-average);
-        double target=Math.Clamp((Db+58)/22,0,1)*(.12+.13*Level+(change>0?.78:.56)*change);
-        velocity=.45*velocity+.62*(target-Bounce);
-        Bounce=Math.Clamp(Bounce+velocity,-.38,1);
-        if(Bounce==1||Bounce==-.38)velocity=0;
         for(int i=0;i<Wave.Length;i++)Wave[i]=MathF.Tanh(data[N-1-(Wave.Length-1-i)*6]*4);
         Array.Clear(Bars); Hz=0;
-        if(Level==0)return;
+        if(Level==0){Array.Clear(spectrum);Step((double)frequency/N);return;}
         FastFourierTransform.FFT(true,12,bins);
         int peak=0;
         for(int i=1;i<N/2;i++){
@@ -114,6 +131,7 @@ sealed class Sound : IDisposable
             Bars[k]=Math.Max(Bars[k],(float)Math.Clamp((20*Math.Log10(v+1e-8)+70)/65,0,1));
             if(hz>=45 && hz<4200 && v>spectrum[peak])peak=i;
         }
+        Step((double)frequency/N);
         if(peak==0||peak+1>=spectrum.Length||spectrum[peak]<.001)return;
         double a=Math.Log(spectrum[peak-1]+1e-12),b=Math.Log(spectrum[peak]+1e-12),c=Math.Log(spectrum[peak+1]+1e-12);
         Hz=(peak+(b>a&&b>c?.5*(a-c)/(a-2*b+c):0))*frequency/N;

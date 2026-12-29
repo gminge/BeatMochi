@@ -25,7 +25,7 @@ public class Overlay extends Service implements SharedPreferences.OnSharedPrefer
     AudioManager audio;
     byte[] waveform,fft;
     boolean playing;
-    float level,bounce,velocity,average=-55,db=-90;
+    float level,bounce,db=-90;
     int hz;
     String title="",player="";
     long nextInfo;
@@ -131,6 +131,7 @@ public class Overlay extends Service implements SharedPreferences.OnSharedPrefer
             hz=0;
             if(meter.getFft(fft)!=Visualizer.SUCCESS){Arrays.fill(fft,(byte)0);return;}
             float step=meter.getSamplingRate()/1000f/fft.length;
+            binWidth=step;
             int best=1,peak=0;
             for(int i=1;i<fft.length/2&&i*step<4200;i++){
                 int power=fft[i*2]*fft[i*2]+fft[i*2+1]*fft[i*2+1];
@@ -144,6 +145,32 @@ public class Overlay extends Service implements SharedPreferences.OnSharedPrefer
         }catch(RuntimeException e){disconnect();}
     }
     double mag(int i){return Math.log1p(Math.hypot(fft[2*i],fft[2*i+1]));}
+    // Positive spectral flux followed by a fixed squash/stretch envelope.
+    double[] previous=new double[0];
+    static final double[] Curve={-.28,-.38,-.12,.43,.85,1,.84,.52,.23,.04,-.05,-.025};
+    int age=12;
+    double mean=.12, priorFlux, gain, binWidth;
+    void stepRhythm(){
+        double step=binWidth;
+        if(fft!=null && previous.length!=fft.length/2)previous=new double[fft.length/2];
+        double flux=0;
+        for(int k=1;k<previous.length;k++){
+            double hz=k*step;
+            if(hz<35 || (hz>260 && hz<3000) || hz>=9000)continue;
+            double v=fft==null || level==0 ? 0 : mag(k);
+            double delta=Math.max(0,v-previous[k]);
+            previous[k]=v;
+            flux+=delta*(hz<145?.09:hz<300?.035:.0016)*step/11.71875;
+        }
+        double limit=Math.max(.085,mean*1.85);
+        if(age>=10 && priorFlux>limit && flux<=priorFlux){
+            age=0;
+            gain=Math.min(1,.78+.18*(priorFlux/limit-1));
+        }
+        mean+=.065*(Math.min(1,flux)-mean);
+        priorFlux=flux;
+        bounce=age<12 ? (float)(gain*Curve[age++]) : 0;
+    }
     final Runnable tick=new Runnable(){public void run(){
         if(!Settings.canDrawOverlays(Overlay.this)){stopSelf();return;}
         boolean hidden=settingsOpen||!getSystemService(PowerManager.class).isInteractive();
@@ -152,16 +179,7 @@ public class Overlay extends Service implements SharedPreferences.OnSharedPrefer
         long now=SystemClock.uptimeMillis();
         if(now>=nextInfo){info();nextInfo=now+1000;}
         analyze();
-        float target;
-        if(meter==null)target=playing?(float)(.18+.28*Math.sin(now*.010)):0;
-        else{
-            float contrast=(float)Math.tanh((db-average)/4.5);
-            average+=.075f*(Math.max(-55,db)-average);
-            target=Math.min(1,level*2)*(.12f+.13f*level+(contrast>0?.78f:.56f)*contrast);
-        }
-        velocity=.45f*velocity+.62f*(target-bounce);
-        bounce=Math.max(-.38f,Math.min(1,bounce+velocity));
-        if(bounce==1||bounce==-.38f)velocity=0;
+        stepRhythm();
         view.invalidate();handler.postDelayed(this,33);
     }};
     @Override public void onDestroy(){
@@ -187,11 +205,11 @@ public class Overlay extends Service implements SharedPreferences.OnSharedPrefer
             left=prefs.getBoolean("left",true);accent=prefs.getInt("color",0xffd1a2ef);
             strength=prefs.getInt("power",100)*.01f;
             cards=count==0?0:dp(118);
-            float maxWidth=Math.min(1.5f,(float)Math.pow(1-.38f*strength,-.55));
+            float maxWidth=Math.min(2.25f,1+.912f*strength);
             size=Math.min(dp(prefs.getInt("size",110)),(int)((getResources().getDisplayMetrics().widthPixels-cards)/maxWidth));
-            size=Math.max(1,Math.min(size,(int)((getResources().getDisplayMetrics().heightPixels-dp(56))/(1+strength))));
+            size=Math.max(1,Math.min(size,(int)((getResources().getDisplayMetrics().heightPixels-dp(56))/(1+1.28f*strength))));
             space=(int)Math.ceil(size*maxWidth);width=space+cards;
-            height=Math.max((int)Math.ceil(size*(1+strength)),count*dp(34));
+            height=Math.max((int)Math.ceil(size*(1+1.28f*strength)),count*dp(34));
             String id=prefs.getString("pet","Sheep");
             String key=id+prefs.getLong("changed",0);
             if(!key.equals(loaded)){
@@ -221,7 +239,9 @@ public class Overlay extends Service implements SharedPreferences.OnSharedPrefer
         @Override protected void onDraw(Canvas c){
             pen.clearShadowLayer();pen.setColor(Color.WHITE);
             if(bitmap!=null){
-                float sy=1+strength*bounce,sx=Math.min(1.5f,(float)Math.pow(sy,-.55));
+                float t=strength*bounce;
+                float sy=Math.max(.24f,1+t*(t<0?1.6f:1.28f));
+                float sx=t<0 ? Math.min(2.25f,1-2.4f*t) : 1/(1+1.15f*t);
                 float scale=(float)size/Math.max(bitmap.getWidth(),bitmap.getHeight());
                 float mid=(left?cards:0)+space*.5f,half=bitmap.getWidth()*scale*sx*.5f;
                 rect.set(mid-half,height-bitmap.getHeight()*scale*sy,mid+half,height);
