@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+  <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  <OutputType>WinExe</OutputType>
+  <UseWindowsForms>true</UseWindowsForms>
+  <ImplicitUsings>enable</ImplicitUsings>
+  <Nullable>enable</Nullable>
+  <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  <SelfContained>true</SelfContained>
+  <PublishSingleFile>true</PublishSingleFile>
+  <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  <DebugType>none</DebugType>
+  <ApplicationIcon>pet.ico</ApplicationIcon>
+ </PropertyGroup>
+ <ItemGroup>
+  <PackageReference Include="NAudio.Wasapi" Version="2.2.1"/>
+  <EmbeddedResource Include="../imggg/*_Mascot_Preview.png;../presets.txt" LogicalName="%(Filename)%(Extension)" />
+ </ItemGroup>
+</Project>

@@ -1,0 +1,17 @@
+/build/
+/windows/bin/
+/windows/obj/
+*.apk
+*.idsig
+*.exe
+*.zip
+*.p12
+*.jks
+*.keystore
+*.pem
+.env*
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
